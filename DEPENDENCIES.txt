@@ -1,0 +1,124 @@
+BACKEND APPLICATION – DEPENDENCIES LIST
+=====================================
+
+Production Dependencies
+-----------------------
+
+@prisma/client
+bcryptjs
+cors
+csv-stringify
+date-fns
+dotenv
+escpos
+escpos-buffer
+escpos-usb
+exceljs
+express
+json2csv
+jsonwebtoken
+multer
+sharp
+
+
+Development Dependencies
+------------------------
+
+@types/bcryptjs
+@types/cors
+@types/express
+@types/json2csv
+@types/jsonwebtoken
+@types/multer
+@types/node
+prisma
+ts-node-dev
+typescript
+
+
+Runtime Requirements
+--------------------
+
+Node.js 18.x or 20.x
+MySQL 8.x
+Git
+
+
+============================================================================
+
+
+FRONTEND APPLICATION – DEPENDENCIES LIST
+======================================
+
+Production Dependencies
+-----------------------
+
+@fontsource/inter
+@fortawesome/fontawesome-svg-core
+@fortawesome/free-solid-svg-icons
+@fortawesome/react-fontawesome
+@hello-pangea/dnd
+@heroicons/react
+@radix-ui/react-dropdown-menu
+@radix-ui/react-popover
+@radix-ui/react-select
+@radix-ui/react-switch
+@tailwindcss/vite
+@tanstack/react-query
+antd
+axios
+class-variance-authority
+clsx
+cmdk
+escpos-buffer
+framer-motion
+html2canvas
+jspdf
+jspdf-autotable
+lucide-react
+moment
+qrcode
+react
+react-dom
+react-hook-form
+react-hot-toast
+react-icons
+react-router-dom
+recharts
+sonner
+tailwind-merge
+tailwindcss-animate
+
+
+Development Dependencies
+------------------------
+
+@eslint/js
+@tailwindcss/postcss
+@types/antd
+@types/jspdf
+@types/moment
+@types/node
+@types/react
+@types/react-dom
+@types/react-router-dom
+@types/recharts
+@vitejs/plugin-react
+autoprefixer
+baseline-browser-mapping
+eslint
+eslint-plugin-react-hooks
+eslint-plugin-react-refresh
+globals
+postcss
+tailwindcss
+typescript
+typescript-eslint
+vite
+
+
+Runtime Requirements
+--------------------
+
+Node.js 18.x or 20.x
+Modern browser (Chrome / Edge / Firefox)
