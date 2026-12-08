@@ -1,0 +1,8 @@
+/* COMPLETELY isolate PDF DOM from Tailwind */
+#pdf-root, #pdf-root * {
+  all: revert !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+  font-family: Arial, sans-serif !important;
+  box-sizing: border-box !important;
+}

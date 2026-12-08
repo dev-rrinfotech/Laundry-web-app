@@ -1,0 +1,500 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+///////////////////////////////////////////////
+// STORES & BRANCHES
+///////////////////////////////////////////////
+
+model Store {
+  id        BigInt   @id @default(autoincrement())
+  name      String
+  logo      String?
+  code      String?  @unique
+  email     String?  @unique
+  phone     String?  @unique
+  address   String?
+  gstNumber String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  isActive  Boolean  @default(true)
+
+  branches     Branch[]
+  items        Item[]
+  itemServices ItemService[]
+}
+
+enum BranchType {
+  HEAD
+  BRANCH
+}
+
+model Branch {
+  id             BigInt   @id @default(autoincrement())
+  storeId        BigInt
+  name           String
+  code           String?  @unique
+  phone          String?  @unique
+  secondaryPhone String?
+  email          String?
+  address        String?
+  gstNumber      String?
+  latitude       Float?
+  longitude      Float?
+  openingTime    String?
+  closingTime    String?
+  timezone       String?
+  logo           String?
+  isActive       Boolean  @default(true)
+  type           BranchType
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  store         Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  users         User[]
+  orders        Order[]
+  payments      Payment[]
+  items         Item[]
+  itemServices  ItemService[]
+  settings      BranchSettings?
+  serviceMaster ServiceMaster[]
+  variantMaster VariantMaster[]
+  invoices       Invoice[]
+  subscription BranchSubscription?
+}
+
+model BranchSettings {
+  id                   Int     @id @default(autoincrement())
+  branchId             BigInt  @unique
+
+  currency             String  @default("INR")
+  timezone             String  @default("Asia/Kolkata")
+
+  cgstPercent         Float    @default(0)
+  sgstPercent         Float    @default(0)
+
+  minimumOrderAmount   Float   @default(0)
+
+  discountEnabled      Boolean @default(false)
+  discountPercent      Float   @default(0)
+
+  invoiceTerms         String? @db.LongText
+  receiptEnabled        Boolean @default(true)
+  autoDownloadReceipt   Boolean @default(true)
+  autoPrintReceipt      Boolean @default(false)
+  invoiceLayout         String   @default("A4")
+  autoDownloadInvoice   Boolean @default(true)
+  autoPrintInvoice      Boolean @default(false)
+
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+}
+
+///////////////////////////////////////////////
+// INTERNAL USER ACCOUNTS (admin, staff, driver)
+///////////////////////////////////////////////
+
+model User {
+  id        BigInt   @id @default(autoincrement())
+  name      String?
+  username  String   @unique
+  password  String
+  email     String?  @unique
+  phone     String?  @unique
+  role      String   // admin | staff | driver
+  isActive  Boolean  @default(true)
+  branchId  BigInt?
+  sessionId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branch        Branch?        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  staffProfile  StaffProfile?
+  driverProfile DriverProfile?
+  adminProfile  AdminProfile?
+
+  payments Payment[]
+  invoices Invoice[]
+  order Order[]
+}
+
+///////////////////////////////////////////////
+// CUSTOMER (separate from user)
+///////////////////////////////////////////////
+
+model Customer {
+  id             BigInt   @id @default(autoincrement())
+  name           String
+  phone          String   @unique
+  secondaryPhone String?
+  email          String?
+  address        Json
+  pickupAddress  Json
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  gstNumber      String?
+
+  orders Order[]
+  complaints Complaint[]
+}
+
+///////////////////////////////////////////////
+// ROLE PROFILES
+///////////////////////////////////////////////
+
+model StaffProfile {
+  id         BigInt  @id @default(autoincrement())
+  userId     BigInt  @unique
+  employeeId String? @unique
+  shift      String?
+
+  user  User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Order Order[]
+}
+
+model DriverProfile {
+  id         BigInt  @id @default(autoincrement())
+  userId     BigInt  @unique
+  vehicleNumber  String?
+  employeeId String? @unique
+  shift      String?
+
+  user  User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Order Order[]
+}
+
+model AdminProfile {
+  id         BigInt  @id @default(autoincrement())
+  userId     BigInt  @unique
+  employeeId String? @unique
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+///////////////////////////////////////////////
+// ITEMS / SERVICES NORMALIZED
+///////////////////////////////////////////////
+
+model Item {
+  id          BigInt   @id @default(autoincrement())
+  name        String
+  storeId     BigInt
+  branchId    BigInt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  itemId      String?  @unique
+  description String?
+  iconPath    String?
+  isActive    Boolean  @default(true)
+
+  store        Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  branch       Branch        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  itemServices ItemService[]
+}
+
+model ServiceMaster {
+  id             BigInt   @id @default(autoincrement())
+  branchId       BigInt
+  name           String
+  iconPath       String?
+  originalSerial Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  branch     Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  variants   VariantMaster[] @relation("ServiceMasterVariant")
+  itemServices ItemService[]
+}
+
+model VariantMaster {
+  id        BigInt   @id @default(autoincrement())
+  branchId  BigInt
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branch         Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  serviceMasters ServiceMaster[] @relation("ServiceMasterVariant")
+  itemServices   ItemService[]
+}
+
+model ItemService {
+  id              BigInt   @id @default(autoincrement())
+  storeId         BigInt
+  branchId        BigInt
+  itemId          BigInt?
+  serviceMasterId BigInt
+  variantId       BigInt?
+  basePrice       Decimal
+  serviceId       String   @unique
+  key             String?
+  name            String?
+  price           Decimal?
+  iconPath        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  store         Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  branch        Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  item          Item?          @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  serviceMaster ServiceMaster  @relation(fields: [serviceMasterId], references: [id], onDelete: Cascade)
+  variant       VariantMaster? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  OrderItem OrderItem[]
+
+  @@unique([serviceMasterId, variantId, itemId])
+}
+
+///////////////////////////////////////////////
+// ORDERS
+///////////////////////////////////////////////
+
+model Order {
+  id              BigInt   @id @default(autoincrement())
+  orderCode       String   @unique
+  branchId        BigInt
+  customerId      BigInt
+  staffId         BigInt?
+  driverId        BigInt?
+  pickupAddress   Json?
+  deliveryAddress Json?
+  pickupTime      DateTime?
+  deliveryTime    DateTime?
+  total           Decimal   @default(0)
+  status          String    @default("pending")
+  paymentStatus   String    @default("PENDING")
+  notes           String?
+  altPhone        String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  cancellationDate DateTime?
+  cancellationReason String?   
+  cancellationNotes  String?   
+  cancelledById      BigInt?  
+
+  branch   Branch         @relation(fields: [branchId], references: [id])
+  customer Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  staff    StaffProfile?  @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  driver   DriverProfile? @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  cancelledBy        User?     @relation(fields: [cancelledById], references: [id])
+
+  items    OrderItem[]
+  logs     OrderLog[]
+  payments Payment[]
+  Photos   OrderItemPhoto[]
+  invoice Invoice?
+  complaints Complaint[]
+}
+
+model OrderItem {
+  id            BigInt  @id @default(autoincrement())
+  orderId       BigInt
+  itemServiceId BigInt?
+  qty           Int
+  price         Decimal
+  status        String   @default("active")
+
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemService ItemService? @relation(fields: [itemServiceId], references: [id], onDelete: SetNull)
+  complaintItem ComplaintItem[]
+}
+
+model OrderLog {
+  id        BigInt   @id @default(autoincrement())
+  orderId   BigInt
+  status    String
+  changedBy BigInt?
+  timestamp DateTime @default(now())
+  notes     Json?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model OrderItemPhoto {
+  id        BigInt   @id @default(autoincrement())
+  orderId   BigInt
+  itemId    BigInt?
+  imageUrl  String
+  createdAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+}
+
+
+///////////////////////////////////////////////
+// PAYMENTS
+///////////////////////////////////////////////
+
+model Payment {
+  id            BigInt        @id @default(autoincrement())
+  orderId       BigInt
+  userId        BigInt
+  branchId      BigInt
+  amount        Float
+  paymentMethod PaymentMethod @default(CASH)
+  status        PaymentStatus @default(PENDING)
+  transactionId String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+  WALLET
+}
+
+enum PaymentStatus {
+  CREDIT
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+
+///////////////////////////////////////////////
+// INVOICE
+///////////////////////////////////////////////
+
+model Invoice {
+  id        BigInt   @id @default(autoincrement())
+  invoiceNo String   @unique
+  orderId   BigInt   @unique
+  branchId  BigInt
+  createdBy BigInt
+  discountType    String?  // PERCENT | AMOUNT
+  discountValue   Float?
+  discountAmount  Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  branch  Branch @relation(fields: [branchId], references: [id])
+  user    User   @relation(fields: [createdBy], references: [id])
+}
+
+///////////////////////////////////////////////
+// COMPLAINT
+///////////////////////////////////////////////
+
+enum ComplaintScope {
+  ORDER
+  ITEM
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+enum ComplaintPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Complaint {
+  id            BigInt           @id @default(autoincrement())
+  complaintCode String           @unique
+
+  storeId       BigInt
+  branchId      BigInt
+  orderId       BigInt
+  customerId    BigInt?
+
+  scope         ComplaintScope
+  status        ComplaintStatus  @default(OPEN)
+  type          String
+  priority      ComplaintPriority
+  description   String
+
+  createdAt     DateTime         @default(now())
+  resolvedAt    DateTime?
+  actionTaken   String?         @db.LongText
+
+  order         Order            @relation(fields: [orderId], references: [id])
+  customer      Customer?        @relation(fields: [customerId], references: [id])
+
+  items         ComplaintItem[]
+
+  @@index([orderId])
+  @@index([storeId, branchId])
+}
+
+model ComplaintItem {
+  id             BigInt     @id @default(autoincrement())
+  complaintId    BigInt
+  orderItemId    BigInt
+  affectedQty    Int
+
+  complaint      Complaint  @relation(fields: [complaintId], references: [id])
+  orderItem      OrderItem  @relation(fields: [orderItemId], references: [id])
+
+  @@index([complaintId])
+  @@index([orderItemId])
+}
+
+
+
+///////////////////////////////////////////////
+// SUBSCRIPTION
+///////////////////////////////////////////////
+
+model SubscriptionPlan {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique   // BASIC, PRO, ENTERPRISE
+
+  priceMonthly Float
+  priceYearly  Float?
+
+  maxUsers     Int
+  maxOrders    Int?     // optional monthly cap
+
+  features     Json
+  isActive     Boolean  @default(true)
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  branchSubscriptions BranchSubscription[]
+}
+
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  SUSPENDED
+}
+
+model BranchSubscription {
+  id        Int      @id @default(autoincrement())
+  branchId  BigInt   @unique
+  planId   Int
+
+  startDate DateTime
+  endDate   DateTime
+  status    SubscriptionStatus @default(ACTIVE)
+
+  paymentRef String?
+  notes      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  plan   SubscriptionPlan @relation(fields: [planId], references: [id])
+}
+
